@@ -1,0 +1,2116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#000000">
+  <meta name="application-name" content="Astyle">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Astyle">
+  <meta name="description" content="输入此刻的感觉，即时匹配 41 种风格流派。">
+  <link rel="icon" href="./icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <title>Astyle · 风格匹配</title>
+  <style>
+    :root {
+      --bg: #000;
+      --card: rgba(255, 255, 255, .055);
+      --card-hover: rgba(255, 255, 255, .082);
+      --line: rgba(255, 255, 255, .10);
+      --line-soft: rgba(255, 255, 255, .06);
+      --sub: rgb(161, 161, 171);
+      --dim: rgb(110, 107, 120);
+      --acc1: #a78bfa;
+      --acc2: #22d3ee;
+      --grad: linear-gradient(90deg, var(--acc1), var(--acc2));
+      --sheet: #121216;
+      --ink: #09090e;
+      --spring: cubic-bezier(.22, 1.08, .36, 1);
+      --topbar-base: 60px;
+      --tabbar-base: 64px;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+        "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html {
+      min-height: 100%;
+      background: #000;
+      color-scheme: dark;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      overscroll-behavior-y: none;
+      scrollbar-color: rgba(255, 255, 255, .2) transparent;
+    }
+    body {
+      margin: 0;
+      min-width: 280px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      color: #fff;
+      font-family: var(--font);
+      background:
+        radial-gradient(920px 560px at 8% -10%, rgba(167, 139, 250, .13), transparent 64%),
+        radial-gradient(820px 500px at 108% 4%, rgba(34, 211, 238, .075), transparent 62%),
+        #000;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body.sheet-open { overflow: hidden; }
+    button, input { font: inherit; }
+    button { color: inherit; -webkit-appearance: none; appearance: none; }
+    button, a { touch-action: manipulation; }
+    a { color: inherit; }
+    ::selection { color: #0a0a0f; background: var(--acc2); }
+    :focus { outline: none; }
+    :focus-visible { outline: 2px solid var(--acc2); outline-offset: 3px; }
+    svg { display: block; }
+
+    .app-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 1440px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+    }
+
+    /* ---------- Top bar ---------- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      flex: none;
+      padding-top: env(safe-area-inset-top, 0px);
+      background: rgba(2, 2, 4, .72);
+      border-bottom: 1px solid rgba(255, 255, 255, .065);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      backdrop-filter: saturate(180%) blur(24px);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      max-width: 1320px;
+      height: var(--topbar-base);
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin: 0 0 0 -2px;
+      padding: 0 2px;
+      border: 0;
+      background: transparent;
+      color: #fff;
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -.04em;
+      cursor: pointer;
+    }
+    .brand:active { transform: scale(.97); }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-btn {
+      position: relative;
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--card);
+      color: #fff;
+      cursor: pointer;
+      transition: background .2s ease, transform .25s var(--spring), border-color .2s ease;
+    }
+    .icon-btn:hover { background: var(--card-hover); border-color: rgba(255, 255, 255, .15); }
+    .icon-btn:active { transform: scale(.92); }
+    .icon-btn svg { width: 21px; height: 21px; }
+
+    /* ---------- Main / feed ---------- */
+    .app-main {
+      flex: 1 0 auto;
+      min-width: 0;
+      padding-bottom: calc(var(--tabbar-base) + env(safe-area-inset-bottom, 0px) + 20px);
+    }
+    .workspace {
+      display: flex;
+      align-items: flex-start;
+      width: 100%;
+      min-height: calc(100vh - var(--topbar-base) - var(--tabbar-base));
+      min-height: calc(100dvh - var(--topbar-base) - var(--tabbar-base));
+    }
+    .feed {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 12px 16px 0;
+    }
+    .feed-content {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      animation: fade-up .42s var(--spring) both;
+    }
+
+    /* ---------- Search ---------- */
+    .search-form {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      margin: 0;
+      padding: 6px;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, .07);
+      transition: border-color .2s ease, background .2s ease;
+    }
+    .search-form:focus-within {
+      border-color: rgba(167, 139, 250, .34);
+      background: rgba(255, 255, 255, .082);
+    }
+    .search-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
+      padding: 11px 12px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #fff;
+      font-size: 16px;
+      line-height: 1.4;
+      caret-color: var(--acc1);
+    }
+    .search-input::placeholder { color: #898792; opacity: 1; }
+    .search-input::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      margin-right: 2px;
+      background: rgba(255, 255, 255, .22);
+      border-radius: 50%;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3 6.3-6.3z'/%3E%3C/svg%3E") center / 10px no-repeat;
+              mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3 6.3-6.3z'/%3E%3C/svg%3E") center / 10px no-repeat;
+      cursor: pointer;
+    }
+    .search-submit {
+      flex: none;
+      min-width: 66px;
+      padding: 11px 16px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--grad);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.35;
+      cursor: pointer;
+      transition: transform .25s var(--spring), filter .2s ease;
+    }
+    .search-submit:hover { filter: brightness(1.08); }
+    .search-submit:active { transform: scale(.95); }
+
+    /* ---------- Chips / recent ---------- */
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      padding-top: 12px;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .category-row { padding-top: 10px; }
+    .chip {
+      flex: none;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: color .2s ease, background .25s var(--spring), border-color .2s ease, transform .25s var(--spring);
+    }
+    .chip:active { transform: scale(.95); }
+    .hint-chip {
+      padding: 7px 13px;
+      border-color: rgba(255, 255, 255, .14);
+      background: transparent;
+      color: var(--sub);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .hint-chip:hover { color: #fff; border-color: rgba(255, 255, 255, .25); }
+    .hint-chip.is-active {
+      color: #fff;
+      border-color: rgba(167, 139, 250, .6);
+      background: rgba(167, 139, 250, .18);
+    }
+    .category-chip {
+      padding: 8px 14px;
+      background: rgba(255, 255, 255, .06);
+      color: var(--sub);
+      font-size: 12.5px;
+      font-weight: 400;
+      line-height: 1.35;
+    }
+    .category-chip:hover { color: #fff; background: rgba(255, 255, 255, .1); }
+    .category-chip.is-active {
+      color: var(--ink);
+      background: #fff;
+      font-weight: 600;
+    }
+    .recent-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding-top: 10px;
+    }
+    .recent-label {
+      flex: none;
+      color: var(--dim);
+      font-size: 10px;
+      letter-spacing: .12em;
+    }
+    .recent-track {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .recent-track::-webkit-scrollbar { display: none; }
+    .recent-word, .recent-clear {
+      flex: none;
+      padding: 4px 9px;
+      border: 1px solid rgba(255, 255, 255, .075);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .035);
+      color: #868391;
+      font-size: 11px;
+      line-height: 1.35;
+      cursor: pointer;
+    }
+    .recent-word:hover { color: #fff; background: rgba(255, 255, 255, .075); }
+    .recent-clear { color: var(--dim); border-color: transparent; background: transparent; }
+    .recent-clear:hover { color: var(--sub); }
+
+    .meta-line {
+      min-height: 24px;
+      margin: 0;
+      padding-top: 12px;
+      color: var(--dim);
+      font-size: 11px;
+      line-height: 1.45;
+      letter-spacing: .01em;
+    }
+
+    /* ---------- Cards ---------- */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding-top: 8px;
+    }
+    .style-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      border: 0;
+      border-radius: 20px;
+      background: var(--card);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .055);
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      animation: card-in .46s var(--spring) both;
+      animation-delay: calc(var(--i, 0) * 18ms);
+      transition: transform .25s var(--spring), background .2s ease, box-shadow .25s var(--spring);
+    }
+    .style-card:hover { background: var(--card-hover); transform: translateY(-2px); }
+    .style-card:active { transform: scale(.985); }
+    .style-card.is-selected {
+      box-shadow: 0 0 0 2px var(--acc1), inset 0 0 0 1px rgba(255, 255, 255, .08);
+    }
+    .palette-strip {
+      display: flex;
+      flex: none;
+      width: 100%;
+      height: 52px;
+      overflow: hidden;
+    }
+    .palette-strip > span { flex: 1 1 0; min-width: 0; }
+    .card-badges {
+      position: absolute;
+      z-index: 1;
+      top: 8px;
+      right: 8px;
+      left: 8px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 4px;
+      pointer-events: none;
+    }
+    .cat-badge, .score-badge {
+      display: inline-flex;
+      align-items: center;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+    .cat-badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .5);
+      color: rgba(255, 255, 255, .9);
+      font-size: 9px;
+      font-weight: 500;
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+    }
+    .score-badge {
+      margin-left: auto;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--grad);
+      color: var(--ink);
+      font-size: 9.5px;
+      font-weight: 700;
+      animation: badge-pop .32s var(--spring) both;
+    }
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      padding: 10px 12px;
+    }
+    .card-name {
+      overflow: hidden;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .card-en {
+      overflow: hidden;
+      color: var(--dim);
+      font-size: 9.5px;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .card-moods {
+      display: flex;
+      gap: 4px;
+      min-width: 0;
+      height: 24px;
+      padding-top: 6px;
+      overflow: hidden;
+    }
+    .mood-tag {
+      flex: none;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, .06);
+      color: var(--sub);
+      font-size: 9.5px;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .empty-state {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 250px;
+      padding: 46px 12px 32px;
+      text-align: center;
+    }
+    .empty-symbol {
+      display: grid;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      margin-bottom: 14px;
+      border: 1px solid var(--line-soft);
+      border-radius: 20px;
+      background: var(--card);
+      color: var(--sub);
+      font-size: 27px;
+      line-height: 1;
+    }
+    .empty-title {
+      margin: 0;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .empty-desc {
+      max-width: 300px;
+      margin: 7px 0 0;
+      color: var(--dim);
+      font-size: 12.5px;
+      line-height: 1.65;
+      white-space: pre-line;
+    }
+    .primary-btn {
+      min-height: 42px;
+      margin-top: 18px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--grad);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .25s var(--spring), filter .2s ease;
+    }
+    .primary-btn:hover { filter: brightness(1.08); }
+    .primary-btn:active { transform: scale(.96); }
+    .byline {
+      margin: 0;
+      padding-top: 28px;
+      color: rgba(255, 255, 255, .22);
+      font-size: 10.5px;
+      line-height: 1.4;
+      letter-spacing: .085em;
+      text-align: center;
+    }
+
+    /* ---------- Favorites page ---------- */
+    .favorites-feed { padding-bottom: 4px; }
+    .favorites-head { padding: 10px 2px 2px; }
+    .favorites-title {
+      margin: 0;
+      color: #fff;
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -.03em;
+    }
+    .favorites-sub {
+      margin: 7px 0 0;
+      color: var(--dim);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .favorites-feed .card-grid { padding-top: 16px; }
+    .favorites-empty {
+      min-height: min(55vh, 500px);
+      margin-top: 8px;
+      border: 1px dashed rgba(255, 255, 255, .08);
+      border-radius: 24px;
+      background: rgba(255, 255, 255, .022);
+    }
+    .favorites-empty .empty-symbol svg { width: 26px; height: 26px; }
+
+    /* ---------- Desktop side detail ---------- */
+    .detail-aside {
+      position: sticky;
+      top: calc(var(--topbar-base) + env(safe-area-inset-top, 0px));
+      flex: 0 0 380px;
+      width: 380px;
+      height: calc(100vh - var(--topbar-base) - env(safe-area-inset-top, 0px));
+      height: calc(100dvh - var(--topbar-base) - env(safe-area-inset-top, 0px));
+      overflow: hidden;
+      border-left: 1px solid var(--line);
+      background: var(--sheet);
+      animation: aside-in .44s var(--spring) both;
+    }
+    .detail-aside:focus-visible, .detail-sheet:focus-visible { outline: none; }
+    .detail-panel {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: var(--sheet);
+    }
+    .detail-scroll {
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, .16) transparent;
+    }
+    .detail-close {
+      position: absolute;
+      z-index: 4;
+      top: calc(10px + env(safe-area-inset-top, 0px));
+      right: 10px;
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 50%;
+      background: rgba(8, 8, 12, .62);
+      color: #fff;
+      cursor: pointer;
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      transition: background .2s ease, transform .25s var(--spring);
+    }
+    .detail-close:hover { background: rgba(20, 20, 26, .82); }
+    .detail-close:active { transform: scale(.9); }
+    .detail-close svg { width: 16px; height: 16px; }
+
+    /* ---------- Bottom sheet ---------- */
+    .sheet-backdrop {
+      position: fixed;
+      z-index: 70;
+      inset: 0;
+      background: rgba(0, 0, 0, .64);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+      animation: backdrop-in .28s ease both;
+    }
+    .detail-sheet {
+      position: fixed;
+      z-index: 80;
+      bottom: 0;
+      left: 50%;
+      width: min(100%, 720px);
+      height: 66vh;
+      height: 66dvh;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, .07);
+      border-bottom: 0;
+      border-radius: 28px 28px 0 0;
+      background: var(--sheet);
+      box-shadow: 0 -24px 80px rgba(0, 0, 0, .7);
+      transform: translateX(-50%);
+      animation: sheet-in .46s var(--spring) both;
+      transition: height .36s var(--spring), transform .32s var(--spring);
+      will-change: transform, height;
+    }
+    .detail-sheet.is-expanded { height: 91vh; height: 91dvh; }
+    .detail-sheet.is-dragging { transition: none; }
+    .sheet-grip {
+      position: absolute;
+      z-index: 5;
+      top: 0;
+      left: 50%;
+      display: grid;
+      place-items: center;
+      width: 76px;
+      height: 34px;
+      padding: 0;
+      border: 0;
+      border-radius: 0 0 16px 16px;
+      background: transparent;
+      transform: translateX(-50%);
+      cursor: grab;
+      touch-action: none;
+    }
+    .sheet-grip:active { cursor: grabbing; }
+    .sheet-grip span {
+      display: block;
+      width: 40px;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, .74);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, .55);
+      transition: width .2s ease;
+    }
+    .detail-sheet.is-expanded .sheet-grip span { width: 32px; }
+    .detail-sheet .detail-scroll {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* ---------- Detail content ---------- */
+    .detail-palette {
+      display: flex;
+      width: 100%;
+      height: 96px;
+      overflow: hidden;
+    }
+    .detail-palette > span { flex: 1 1 0; min-width: 0; }
+    .detail-body { padding: 18px 20px 30px; }
+    .detail-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .detail-title-group {
+      display: flex;
+      flex: 1 1 auto;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 8px;
+      min-width: 0;
+    }
+    .detail-name {
+      margin: 0;
+      color: #fff;
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -.015em;
+    }
+    .detail-en {
+      color: var(--dim);
+      font-size: 11px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .detail-cat {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border: 1px solid rgba(34, 211, 238, .4);
+      border-radius: 999px;
+      color: var(--acc2);
+      font-size: 10px;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .fav-toggle {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 36px;
+      height: 36px;
+      margin-top: -3px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, .11);
+      border-radius: 50%;
+      background: var(--card);
+      color: rgba(255, 255, 255, .7);
+      cursor: pointer;
+      transition: color .2s ease, background .2s ease, border-color .2s ease, transform .25s var(--spring);
+    }
+    .fav-toggle:hover { color: #fff; background: var(--card-hover); }
+    .fav-toggle:active { transform: scale(.9); }
+    .fav-toggle svg { width: 18px; height: 18px; }
+    .fav-toggle.is-fav {
+      color: #fb7185;
+      border-color: rgba(251, 113, 133, .35);
+      background: rgba(251, 113, 133, .11);
+    }
+    .detail-desc {
+      margin: 0;
+      padding-top: 10px;
+      color: var(--sub);
+      font-size: 13px;
+      line-height: 1.68;
+      overflow-wrap: anywhere;
+    }
+    .detail-section { padding-top: 18px; }
+    .section-title {
+      margin: 0;
+      padding-bottom: 9px;
+      color: var(--dim);
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      letter-spacing: .17em;
+    }
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 7px;
+    }
+    .swatch-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      padding: 5px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      cursor: pointer;
+      transition: background .2s ease, border-color .2s ease, transform .22s var(--spring);
+    }
+    .swatch-btn:hover { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .16); }
+    .swatch-btn:active { transform: scale(.96); }
+    .swatch-color {
+      flex: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 8px;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+    }
+    .swatch-code {
+      overflow: hidden;
+      color: var(--sub);
+      font-family: var(--mono);
+      font-size: 10px;
+      line-height: 1.4;
+      text-overflow: ellipsis;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .item-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .item-chip {
+      padding: 7px 12px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, .08);
+      color: #fff;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .tip-box {
+      margin: 0;
+      padding: 13px;
+      border: 1px solid rgba(167, 139, 250, .3);
+      border-radius: 16px;
+      background: linear-gradient(90deg, rgba(167, 139, 250, .12), rgba(34, 211, 238, .08));
+      color: #cfc9e8;
+      font-size: 12px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+    .external-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .search-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 9px 13px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--card);
+      color: #fff;
+      font-size: 11.5px;
+      line-height: 1.35;
+      text-decoration: none;
+      transition: background .2s ease, border-color .2s ease, transform .2s var(--spring);
+    }
+    .search-link:hover { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .16); }
+    .search-link:active { transform: scale(.96); }
+    .detail-byline {
+      margin: 0;
+      padding-top: 24px;
+      color: rgba(255, 255, 255, .2);
+      font-size: 9.5px;
+      line-height: 1.4;
+      letter-spacing: .1em;
+      text-align: center;
+    }
+
+    /* ---------- Bottom navigation ---------- */
+    .tabbar {
+      position: fixed;
+      z-index: 50;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: rgba(5, 5, 8, .92);
+      border-top: 1px solid rgba(255, 255, 255, .075);
+      -webkit-backdrop-filter: saturate(180%) blur(26px);
+      backdrop-filter: saturate(180%) blur(26px);
+    }
+    .tabbar-inner {
+      display: flex;
+      align-items: stretch;
+      width: 100%;
+      max-width: 520px;
+      height: var(--tabbar-base);
+      margin: 0 auto;
+      padding: 4px 18px 3px;
+    }
+    .tab-item {
+      position: relative;
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+      padding: 2px 8px;
+      border: 0;
+      border-radius: 16px;
+      background: transparent;
+      color: #77747f;
+      cursor: pointer;
+      transition: color .2s ease;
+    }
+    .tab-item:hover { color: #bcb9c6; }
+    .tab-item.is-active { color: #fff; }
+    .tab-icon-wrap {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 28px;
+      border-radius: 999px;
+      transition: background .25s var(--spring), color .2s ease, transform .25s var(--spring);
+    }
+    .tab-item:active .tab-icon-wrap { transform: scale(.9); }
+    .tab-item.is-active .tab-icon-wrap { background: rgba(167, 139, 250, .17); color: #c4b5fd; }
+    .tab-icon-wrap svg { width: 21px; height: 21px; }
+    .tab-label {
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 1.25;
+      letter-spacing: .02em;
+    }
+    .tab-item.is-active .tab-label { font-weight: 700; }
+    .tab-badge {
+      position: absolute;
+      top: -3px;
+      right: 2px;
+      display: grid;
+      place-items: center;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border: 2px solid #08080b;
+      border-radius: 999px;
+      background: var(--grad);
+      color: var(--ink);
+      font-size: 8.5px;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      z-index: 120;
+      bottom: calc(var(--tabbar-base) + env(safe-area-inset-bottom, 0px) + 26px);
+      left: 50%;
+      max-width: calc(100vw - 40px);
+      padding: 10px 20px;
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 999px;
+      background: rgba(42, 42, 48, .84);
+      box-shadow: 0 10px 36px rgba(0, 0, 0, .45);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.4;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 18px) scale(.96);
+      transition: opacity .24s ease, transform .32s var(--spring);
+      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(20px);
+    }
+    .toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+    body.sheet-open .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 102px); }
+
+    /* ---------- Responsive ---------- */
+    @media (min-width: 700px) {
+      .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 760px) {
+      .feed { padding: 18px 24px 0; }
+      .topbar-inner { padding: 0 24px; }
+      .search-input { padding-left: 14px; }
+    }
+    @media (min-width: 1180px) {
+      .feed { padding: 20px 26px 0; }
+      .topbar-inner { padding: 0 26px; }
+      .app-main { padding-bottom: calc(var(--tabbar-base) + env(safe-area-inset-bottom, 0px) + 24px); }
+      .detail-aside .detail-body { padding-bottom: calc(30px + var(--tabbar-base) + env(safe-area-inset-bottom, 0px)); }
+      .toast { bottom: calc(var(--tabbar-base) + env(safe-area-inset-bottom, 0px) + 26px); }
+    }
+    @media (min-width: 1440px) {
+      .card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 359px) {
+      .brand { font-size: 27px; }
+      .feed { padding-right: 12px; padding-left: 12px; }
+      .card-grid { gap: 8px; }
+      .card-body { padding: 9px 10px; }
+      .search-submit { min-width: 58px; padding-right: 12px; padding-left: 12px; }
+      .detail-body { padding-right: 16px; padding-left: 16px; }
+    }
+    @media (max-height: 520px) {
+      .detail-sheet { height: 78vh; height: 78dvh; }
+      .detail-sheet.is-expanded { height: 96vh; height: 96dvh; }
+    }
+
+    /* ---------- Motion ---------- */
+    @keyframes card-in {
+      from { opacity: 0; transform: translateY(12px) scale(.975); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes badge-pop {
+      from { opacity: 0; transform: scale(.5); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes aside-in {
+      from { opacity: 0; transform: translateX(26px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes backdrop-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes sheet-in {
+      from { transform: translate(-50%, 100%); }
+      to { transform: translate(-50%, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .001ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: .001ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button id="brandBtn" class="brand" type="button" aria-label="回到 Astyle 发现首页">Astyle</button>
+        <div class="topbar-actions">
+          <button id="randomBtn" class="icon-btn" type="button" aria-label="随机推荐一种风格" title="随机推荐一种风格">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3.5" y="3.5" width="17" height="17" rx="4.2"/>
+              <circle cx="8.4" cy="8.4" r="1.15" fill="currentColor" stroke="none"/>
+              <circle cx="15.6" cy="8.4" r="1.15" fill="currentColor" stroke="none"/>
+              <circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/>
+              <circle cx="8.4" cy="15.6" r="1.15" fill="currentColor" stroke="none"/>
+              <circle cx="15.6" cy="15.6" r="1.15" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="appMain" class="app-main"></main>
+
+    <nav class="tabbar" aria-label="主导航">
+      <div class="tabbar-inner">
+        <button class="tab-item is-active" type="button" data-tab="discover" aria-current="page">
+          <span class="tab-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m15.4 8.6-2 4.8-4.8 2 2-4.8 4.8-2Z"/>
+            </svg>
+          </span>
+          <span class="tab-label">发现</span>
+        </button>
+        <button class="tab-item" type="button" data-tab="favorites">
+          <span class="tab-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            <span id="tabBadge" class="tab-badge" hidden>0</span>
+          </span>
+          <span class="tab-label">收藏</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <div id="sheetRoot"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <noscript>
+    <p style="padding:24px;color:#fff;background:#000">Astyle 需要启用 JavaScript 才能运行。</p>
+  </noscript>
+
+  <script>
+  (() => {
+    "use strict";
+
+    const DATA = {"styles":[{"id":"oldmoney","name":"老钱风","en":"Old Money · Quiet Luxury","cat":"fashion","moods":["安静","高级","质感","低调","优雅","商务","精英","松弛","贵气"],"pal":["#1c1a17","#8b7355","#d9cbb3","#4a443c","#f2ead9"],"desc":"不靠 Logo 说话，用羊绒真丝与精准剪裁传递克制的贵气，黑白灰与大地色为主。","items":["羊绒针织","直筒裤","Polo 衫","乐福鞋","无 Logo 配饰"],"tip":"全身不超过三种颜色，饱和度逐件递减；配饰宁小勿大。"},{"id":"y2k","name":"Y2K 千禧","en":"Y2K Fashion","cat":"fashion","moods":["张扬","复古","flashy","甜酷","千禧","辣妹","金属","活力","炫"],"pal":["#ff4fa3","#7b5cff","#39d7ff","#c0c0c0","#ffe600"],"desc":"千禧年的乐观科技感：低腰、亮片、金属光泽与糖果撞色。","items":["低腰裤","短紧上衣","亮片","蝴蝶元素","彩色发夹"],"tip":"一个造型保留 1–2 个千禧符号，其余用基础款压住。"},{"id":"gorpcore","name":"山系机能","en":"Gorpcore","cat":"fashion","moods":["户外","机能","自然","山","舒适","实用","露营","徒步"],"pal":["#4a5d3a","#8b6f47","#2f3527","#c9a86a","#6b7c5e"],"desc":"把专业户外装备穿进城市，大地色系，功能性与松弛感并存。","items":["冲锋衣","抓绒","工装裤","越野鞋","渔夫帽"],"tip":"大地色打底，一件高饱和单品提亮出片率。"},{"id":"dopamine","name":"多巴胺","en":"Dopamine Dressing","cat":"fashion","moods":["明亮","快乐","活力","高饱和","夏天","出片","糖果","鲜艳"],"pal":["#ff5c8a","#ffc93c","#3cd0ff","#7bed6b","#c86bff"],"desc":"用高饱和糖果色直接制造愉悦感，把情绪价值穿在身上。","items":["亮色连衣裙","彩色针织","撞色配饰","糖果色包"],"tip":"同色系渐变比乱撞高级；鞋包用中性色收边。"},{"id":"darkacademia","name":"暗黑学院","en":"Dark Academia","cat":"fashion","moods":["书卷","文艺","学院","复古","忧郁","秋天","知识分子","图书馆"],"pal":["#2b2118","#4a3b2a","#6b4c2f","#8c7853","#d8cbb0"],"desc":"经典文学与老校园底色：粗花呢、高领毛衣与秋色调，烛光般的低照度氛围。","items":["粗花呢西装","高领毛衣","百褶裙","邮差包","金丝眼镜"],"tip":"面料选厚重触感；照片压暗加深阴影。"},{"id":"gothic","name":"哥特暗黑","en":"Gothic Glam","cat":"fashion","moods":["暗黑","神秘","阴郁","酷","前卫","黑夜"],"pal":["#0d0d0d","#3d0a1e","#5c1a33","#8a8a8a","#c9a227"],"desc":"黑色为底、蕾丝透视叠加的高冷戏剧感，暗金酒红点缀。","items":["黑色蕾丝","透视薄纱","皮革束腰","暗金首饰","厚底靴"],"tip":"全身黑靠材质分层拉开层次，一处金属点睛。"},{"id":"newchinese","name":"新中式","en":"New Chinese Style","cat":"fashion","moods":["东方","国风","中式","古典","优雅","含蓄","禅意","刺绣"],"pal":["#7d1f2d","#2e4a3d","#d9c7a3","#1a1a1a","#a67c52"],"desc":"东方非遗工艺与当代剪裁融合：立领、盘扣、提花走进日常。","items":["立领衬衫","盘扣外套","宋锦马甲","马面裙","玉石配饰"],"tip":"传统元素点到即止，一件新中式配现代基础款。"},{"id":"boho","name":"波西米亚","en":"Bohemian","cat":"fashion","moods":["自由","浪漫","度假","流浪","民族","随性","慵懒","海"],"pal":["#b5651d","#d2b48c","#8b4513","#e8d5b7","#a0522d"],"desc":"飘逸轮廓与丰富肌理的流浪浪漫主义：流苏、钩织与民族纹样。","items":["飘逸长裙","流苏外套","钩织上衣","编织包","长靴"],"tip":"面料要垂坠有呼吸感；层叠配饰控制在「响但不吵」。"},{"id":"streetwear","name":"美式街头","en":"Streetwear","cat":"fashion","moods":["街头","运动","随性","个性","滑板","嘻哈","oversize"],"pal":["#1c1c1c","#e63946","#f1faee","#457b9d","#ffb703"],"desc":"宽大廓形与球队元素的都市青年制服，愈发无性别。","items":["宽松卫衣","复古球衣","工装裤","球鞋","棒球帽"],"tip":"上宽下窄或上短下长玩比例。"},{"id":"preppy","name":"学院预科","en":"Preppy Revival","cat":"fashion","moods":["学院","校园","乖巧","清新","书卷","常春藤"],"pal":["#1b3a5c","#8b1a2d","#f5f2e9","#2e5e4e","#c9a227"],"desc":"海军蓝条纹、绞花毛衣与百褶裙的经典得体组合。","items":["绞花毛衣","百褶裙","Polo 衫","乐福鞋","菱格纹"],"tip":"合身是关键；亮色针织背心打破沉闷。"},{"id":"motoboho","name":"机车波西米亚","en":"Moto Boho","cat":"fashion","moods":["酷飒","刚柔","皮革","自由","摇滚","硬朗"],"pal":["#2a2a2a","#6b4226","#c8b6a6","#4a4a4a","#8b5e3c"],"desc":"机车粗粝与波西米亚柔美对撞，刚柔并济。","items":["皮质流苏夹克","机车靴","蕾丝长裙","铆钉配饰"],"tip":"一刚一柔：只留一件硬朗单品，其余柔软中和。"},{"id":"y3k","name":"Y3K 未来","en":"Y3K · Future Dressing","cat":"fashion","moods":["未来","科技","科幻","赛博","前卫","外星","数码"],"pal":["#101018","#3ddcff","#b967ff","#c0c0c8","#7d5fff"],"desc":"想象公元 3000 年：金属液态感、全息表面与虹彩面料。","items":["金属涂层","全息面料","3D 打印配饰","虹彩包袋"],"tip":"未来感单品做主角，黑色打底做背景。"},{"id":"cottagecore","name":"田园牧歌","en":"Cottagecore","cat":"fashion","moods":["田园","治愈","自然","柔软","浪漫","慢生活","花园","森林"],"pal":["#e8d8b0","#a8b88c","#d9a5a0","#f2e8cf","#8a9b6e"],"desc":"碎花长裙、草帽与手作针织，柔和暖色的田园乌托邦。","items":["碎花长裙","草帽","手作针织","棉麻面料"],"tip":"选哑光天然面料；野餐与花园是最佳道具。"},{"id":"softtailoring","name":"松弛西装","en":"Soft Tailoring","cat":"fashion","moods":["职场","通勤","舒适","都市","得体","松弛","知性"],"pal":["#3a3a3a","#8a8178","#cfc7bc","#5c6670","#e8e2d9"],"desc":"把正装做软：垂坠西装与马甲，专业与舒适兼得。","items":["垂感西装","西装马甲","阔腿裤","柔软开衫"],"tip":"选肩线圆润、垂坠感强的款；内搭针织更松弛。"},{"id":"poetcore","name":"诗人风","en":"Poetcore","cat":"fashion","moods":["文艺","诗意","书卷","忧郁","浪漫","文学","沉静"],"pal":["#3d3a34","#6b5d4f","#c9bfae","#8b7355","#e8e0d0"],"desc":"宽大高领、复古西装与邮差包，内向沉静的文学气质。","items":["宽大高领","复古西装","邮差包","斗篷","阔腿裤"],"tip":"轮廓要「借来的」宽松感；色调压在米棕灰。"},{"id":"maillard","name":"美拉德风","en":"Maillard Style","cat":"fashion","moods":["美拉德","棕","大地色","温暖","秋冬","醇厚","焦糖"],"pal":["#5c3a21","#8b5a2b","#b5793a","#d9a86c","#3a2a1a"],"desc":"以煎牛排的美拉德反应命名：棕褐、焦糖大地色的秋冬穿搭，醇厚温暖有食欲感。","items":["棕色皮衣","焦糖大衣","咖色针织","大地色叠穿","麂皮"],"tip":"深浅棕叠穿制造层次，一件焦糖色大衣是秋冬万能主角。"},{"id":"wabisabi","name":"侘寂风","en":"Wabi-Sabi","cat":"interior","moods":["安静","朴素","禅意","治愈","时间感","不完美","自然","留白"],"pal":["#d9d0c1","#a89f91","#7c7263","#4e483f","#e6dfd2"],"desc":"接纳不完美与无常的空间哲学：低饱和、原始肌理与大量留白。","items":["微水泥","原木家具","粗陶","亚麻","无主灯"],"tip":"拒绝对称与亮面；点光源凸显肌理。"},{"id":"minimal","name":"极简主义","en":"Minimalism","cat":"interior","moods":["简单","干净","克制","现代","留白","理性","整洁"],"pal":["#f5f5f3","#e0e0de","#9a9a9a","#4a4a4a","#1a1a1a"],"desc":"少即是多：去除无功能装饰，几何线条与单色调。","items":["无把手柜门","隐藏收纳","单色系","线性灯光"],"tip":"极简不是空，是每样东西都有理由存在。"},{"id":"cream","name":"奶油风","en":"Cream Style","cat":"interior","moods":["温柔","暖","甜","治愈","软糯","温馨","家"],"pal":["#f5ead9","#e8d5b7","#d9b894","#fdf6ec","#c9a87c"],"desc":"低饱和奶油色包裹的温柔空间，圆润家具与暖光。","items":["奶油色墙漆","圆弧沙发","羊羔绒","暖光无主灯"],"tip":"色温统一 3000K 暖光；家具选圆角弧线。"},{"id":"industrial","name":"工业风","en":"Industrial","cat":"interior","moods":["粗粝","硬核","复古","个性","Loft","铁","旧"],"pal":["#2c2c2c","#8b5a2b","#5a5a5a","#a9a9a9","#3d3d3d"],"desc":"裸露结构美学：红砖、水泥、黑铁框与明装管线。","items":["裸露红砖","黑铁框","水泥地","皮质沙发","爱迪生灯泡"],"tip":"冷硬七成时用皮革木质暖光补足三成温度。"},{"id":"french","name":"法式复古","en":"French Vintage","cat":"interior","moods":["浪漫","优雅","复古","精致","艺术","慵懒","老公寓"],"pal":["#e6ddd0","#7d1f2d","#2e4a3d","#c9a227","#f2ece2"],"desc":"巴黎老公寓底色：石膏线、鱼骨拼地板与复古壁炉。","items":["石膏线","鱼骨拼地板","丝绒沙发","黄铜灯具","油画"],"tip":"奶油色打底，一件丝绒酒红单椅点亮空间。"},{"id":"midcentury","name":"中古风","en":"Mid-Century Modern","cat":"interior","moods":["复古","质感","温润","设计感","怀旧","经典","木"],"pal":["#b5651d","#2e5e4e","#d9c7a3","#8b4513","#f0e6d2"],"desc":"柚木家具、锥形细腿与焦糖墨绿的中世纪现代主义。","items":["柚木边柜","锥形腿家具","球形吊灯","焦糖皮革"],"tip":"优先投资一件经典椅或时代灯具。"},{"id":"artdeco","name":"装饰艺术","en":"Art Deco","cat":"interior","moods":["奢华","金色","精致","盖茨比","二十年代","华丽","对称","装饰艺术"],"pal":["#1a1a1a","#c9a227","#f0e6d2","#2e4a3d","#8b6f47"],"desc":"1920 年代的华丽几何：黑金配色、扇形放射线条与对称构图，盖茨比式的爵士时代奢华。","items":["黑金配色","扇形放射纹","黄铜线条","丝绒","几何拼花"],"tip":"对称构图 + 黑金主调，金属线条做勾勒而非堆砌。"},{"id":"scandi","name":"北欧风","en":"Scandinavian","cat":"interior","moods":["北欧","简洁","温暖","木","光线","hygge","舒适","明亮"],"pal":["#f7f5f0","#e8e2d6","#c9b8a3","#8a9b8a","#4a4a4a"],"desc":"斯堪的纳维亚的明亮温暖：大白墙、浅原木与充足光线，hygge 式的舒适生活哲学。","items":["浅原木家具","大白墙","羊毛织物","绿植","细腿家具"],"tip":"白墙浅木打底，织物添温度；采光是北欧风的灵魂，别用厚窗帘。"},{"id":"glass","name":"玻璃拟态","en":"Glassmorphism","cat":"design","moods":["透明","朦胧","未来","轻盈","梦幻","毛玻璃","渐变","科技"],"pal":["#7b5cff","#39d7ff","#ff4fa3","#141428","#dcd6ff"],"desc":"半透明磨砂玻璃悬浮于鲜艳渐变之上的空间界面语言。","items":["背景模糊","半透明面板","细描边高光","渐变底"],"tip":"模糊 20–40px、透明度 8–15%，底色要鲜艳。"},{"id":"neu","name":"新拟态","en":"Neumorphism","cat":"design","moods":["柔软","立体","简约","温和","浮雕","触感"],"pal":["#e0e5ec","#d1d9e6","#f4f7fc","#a3b1c6","#6b7a90"],"desc":"元素从背景中挤出或嵌入的软 UI，浮雕般柔和立体。","items":["同色底浮雕","双向阴影","低对比","圆角几何"],"tip":"只用于装饰性控件，文字保持常规对比度。"},{"id":"cyberpunk","name":"赛博朋克","en":"Cyberpunk","cat":"design","moods":["霓虹","暗黑","科幻","未来","科技","夜","反叛","雨","故障"],"pal":["#0d0221","#ff2a6d","#05d9e8","#d1f7ff","#7700ff"],"desc":"高科技低生活：深蓝紫夜幕上霓虹粉青发光，雨夜反光与故障艺术。","items":["霓虹发光字","高对比暗底","Glitch","扫描线"],"tip":"暗底压到 5% 以下，霓虹只给文字描边发光。"},{"id":"brutalism","name":"粗野主义","en":"Brutalism","cat":"design","moods":["粗粝","硬核","叛逆","直接","个性","原始","反设计"],"pal":["#f4f4f2","#111111","#ff3b00","#b9b9b4","#5c5c5c"],"desc":"反精致的直给美学：默认字体、裸露线框与警示色。","items":["无衬线粗体","裸露线框","高饱和撞色","超大字号"],"tip":"保留严格对齐网格，只放开字重与色彩。"},{"id":"acid","name":"酸性金属","en":"Acid Graphics","cat":"design","moods":["炫","荧光","金属","前卫","电子","锐利","潮流","液态"],"pal":["#ccff00","#ff00cc","#00ccff","#c0c0c0","#141414"],"desc":"千禧电子文化平面：荧光撞色与液态金属字。","items":["液态金属字","荧光撞色","铬合金 3D","哥特字"],"tip":"金属感靠高反差渐变；荧光只用于标题。"},{"id":"dreamcore","name":"梦核","en":"Dreamcore","cat":"design","moods":["梦幻","朦胧","超现实","怀旧","柔软","迷离","雾"],"pal":["#b8a7d9","#f3c9d5","#a7d3e8","#e8ddc9","#7d6b9e"],"desc":"低饱和粉紫雾霭与失焦光斑，介于回忆与幻觉之间。","items":["柔焦光晕","低饱和粉紫","空场景","颗粒噪点"],"tip":"整体加柔焦与轻噪点，选熟悉但无人的场景。"},{"id":"lofi","name":"低保真拼贴","en":"Lo-Fi Collage","cat":"design","moods":["复古","手作","文艺","随性","温暖","纸","剪贴","手工"],"pal":["#d9cbb3","#a8763e","#6b5d4f","#e8dcc8","#8b3a3a"],"desc":"撕纸边缘与胶带痕迹的手工编辑感，人做过的温度。","items":["撕纸边缘","胶带","颗粒纹理","手写体"],"tip":"纸纹理叠正片叠底；排版故意错开几度。"},{"id":"wasteland","name":"废土末日","en":"Wasteland","cat":"design","moods":["废土","末日","荒凉","粗粝","暗黑","硬核","沙","锈"],"pal":["#b8a060","#8b3a2a","#5a5348","#3a352e","#d0c090"],"desc":"沙砾黄、铁锈红与工业灰的末日叙事视觉。","items":["沙砾黄","铁锈红","颗粒噪点","警示标识"],"tip":"配色比例 50/20/20/10，整体压暗拉高对比。"},{"id":"naive","name":"稚拙手绘","en":"Naïve Hand-Drawn","cat":"design","moods":["童真","治愈","随性","手作","温暖","可爱","涂鸦","童趣"],"pal":["#ffd166","#ef476f","#06d6a0","#118ab2","#fff8ee"],"desc":"儿童画般不完美的线条，坦白这是人画的。","items":["不规则线条","蜡笔质感","手写标注","明快撞色"],"tip":"线条抖动是灵魂，别修得太圆。"},{"id":"bauhaus","name":"包豪斯","en":"Bauhaus","cat":"design","moods":["几何","理性","功能","构成","现代主义","三原色","包豪斯","秩序"],"pal":["#d40920","#1356a2","#f7d842","#1a1a1a","#f4f1ea"],"desc":"形式追随功能：红黄蓝三原色与圆方三角的几何构成，理性秩序中的现代设计源头。","items":["三原色","几何构成","无衬线字体","网格系统","钢管家具"],"tip":"只用圆、方、三角与三原色做构成，去掉一切多余装饰。"},{"id":"memphis","name":"孟菲斯","en":"Memphis","cat":"design","moods":["活泼","撞色","童趣","玩味","跳跃","快乐","孟菲斯"],"pal":["#ff6b9d","#4ecdc4","#ffd93d","#6c5ce7","#f7f7f7"],"desc":"80 年代反叛的玩味设计：高饱和撞色、波浪线与不对称几何的大杂烩，快乐即正义。","items":["撞色几何","波浪线条","水磨石纹","不对称构成","粗描边"],"tip":"撞色要敢：粉配绿、黄配紫，加波浪线和圆点立刻孟菲斯。"},{"id":"popart","name":"波普艺术","en":"Pop Art","cat":"design","moods":["波普","漫画","鲜艳","趣味","大众","安迪沃霍尔","网点"],"pal":["#ff2d55","#ffd60a","#0a84ff","#1a1a1a","#ffffff"],"desc":"大众文化的艺术化：漫画网点、高饱和撞色与重复拼贴，安迪·沃霍尔式的直白趣味。","items":["网点纹理","重复拼贴","漫画描边","高饱和撞色","肖像波普"],"tip":"同一元素重复四宫格、每格换色，就是最经典的波普公式。"},{"id":"vaporwave","name":"蒸汽波","en":"Vaporwave","cat":"design","moods":["蒸汽波","复古未来","粉紫","虚幻","怀旧","电子","网格","落日"],"pal":["#ff71ce","#01cdfe","#05ffa1","#b967ff","#2d1b4e"],"desc":"粉紫霓虹与古早网络意象的怀旧幻梦：落日渐层、网格地平线与古典雕像的电子幽灵。","items":["粉紫渐变","网格地平线","落日渐层","故障效果","古典雕像"],"tip":"粉→紫→蓝的落日渐层加透视网格线，再叠一点故障噪点。"},{"id":"film","name":"胶片质感","en":"Film Photography","cat":"photo","moods":["复古","怀旧","温暖","故事感","颗粒","电影感","氛围","旧时光"],"pal":["#d9cbb3","#8b6f47","#4e483f","#e8dcc8","#a8763e"],"desc":"柔和过渡与可见颗粒，暗部沉而不死的叙事滤镜。","items":["胶片颗粒","低对比暗部","暖色偏移","漏光"],"tip":"降高光抬阴影做低对比，再叠细腻颗粒。"},{"id":"icy","name":"清冷冰川","en":"Glacier · Cool Blue","cat":"photo","moods":["清冷","冷调","干净","通透","高级","冰","雪","疏离"],"pal":["#cfe8f5","#8fbcd9","#4a7fa5","#eaf4fb","#2e4a5e"],"desc":"冰川蓝主导的清冷通透感，冷静疏离中透着高级。","items":["冰川蓝","低饱和冷白","霜感妆容","冬日光线"],"tip":"白平衡向冷偏移，饱和压低只留蓝青。"},{"id":"vamp","name":"暗黑浪漫","en":"Vamp Romantic","cat":"photo","moods":["暗黑","浪漫","神秘","哥特","性感","危险","浓烈","夜"],"pal":["#1a0d12","#5c1a33","#8a2440","#c9a227","#3d2b33"],"desc":"乌黑指甲、晕染烟熏与光泽唇的吸血鬼式华丽。","items":["晕染烟熏眼","乌黑甲色","深莓果唇","单侧硬光"],"tip":"重点在晕开的边界；单侧硬光强化明暗。"},{"id":"clean","name":"干净氧气感","en":"Clean Girl","cat":"photo","moods":["干净","自然","清新","素颜","松弛","通透","简单","日常"],"pal":["#f5ede4","#e0c9b5","#a8b5a0","#f8f4ee","#c9a88c"],"desc":"伪素颜的通透美学，毫不费力就很美的氧气氛围。","items":["轻薄底妆","毛流眉","水光唇","自然光"],"tip":"底妆宁薄勿厚；靠窗自然光加眼神光。"}],"cats":[{"id":"all","name":"全部"},{"id":"fashion","name":"穿搭"},{"id":"interior","name":"空间"},{"id":"design","name":"设计"},{"id":"photo","name":"影像"}],"hints":["安静高级","霓虹未来","田园治愈","暗黑书卷","粗粝工业","朦胧梦境","清冷通透","慵懒松弛"],"hotIDs":["oldmoney","cyberpunk","wabisabi","y2k","gorpcore","dreamcore","newchinese","glass","dopamine","darkacademia","industrial","film","bauhaus","artdeco","vaporwave","scandi","maillard","memphis"],"moodMap":{"安静":["oldmoney","wabisabi","minimal","softtailoring","clean"],"高级":["oldmoney","minimal","midcentury","icy"],"低调":["oldmoney","minimal","wabisabi","softtailoring"],"暗":["gothic","cyberpunk","darkacademia","vamp","wasteland"],"黑":["gothic","cyberpunk","brutalism","vamp"],"酷":["gothic","streetwear","cyberpunk","brutalism","y3k","motoboho"],"炫":["y2k","acid","cyberpunk","dopamine"],"霓虹":["cyberpunk","acid","y3k"],"未来":["y3k","cyberpunk","glass"],"科幻":["y3k","cyberpunk","dreamcore"],"科技":["y3k","glass","cyberpunk"],"梦幻":["dreamcore","glass","cottagecore","clean"],"朦胧":["dreamcore","glass","film","lofi"],"治愈":["wabisabi","cream","cottagecore","naive","clean"],"温柔":["cream","cottagecore","softtailoring","clean","naive"],"甜":["cream","dopamine","cottagecore","y2k","naive"],"自然":["gorpcore","wabisabi","cottagecore","boho"],"户外":["gorpcore","boho"],"山":["gorpcore","wabisabi"],"松弛":["gorpcore","softtailoring","wabisabi","boho","clean"],"复古":["y2k","darkacademia","french","midcentury","film","lofi","preppy","motoboho"],"怀旧":["film","lofi","dreamcore","y2k","midcentury"],"文艺":["darkacademia","lofi","poetcore","film"],"书卷":["darkacademia","poetcore","preppy"],"忧郁":["darkacademia","poetcore","gothic","film"],"浪漫":["boho","french","cottagecore","vamp","poetcore"],"田园":["cottagecore","naive","lofi"],"工业":["industrial","wasteland","brutalism"],"粗粝":["industrial","wasteland","brutalism","lofi"],"硬核":["wasteland","brutalism","industrial","streetwear"],"废土":["wasteland"],"末日":["wasteland","cyberpunk"],"赛博":["cyberpunk","y3k","acid"],"奢华":["oldmoney","midcentury","french","vamp"],"极简":["minimal","wabisabi","softtailoring","neu"],"简单":["minimal","naive","clean","neu"],"干净":["minimal","clean","cream"],"清爽":["clean","icy","minimal","cottagecore"],"冷":["icy","minimal","cyberpunk"],"清冷":["icy","minimal","oldmoney"],"冰":["icy"],"雪":["icy"],"暖":["cream","midcentury","lofi","naive","film"],"东方":["newchinese","wabisabi"],"国风":["newchinese"],"中式":["newchinese"],"禅":["wabisabi","newchinese","minimal"],"民族":["boho","newchinese"],"街头":["streetwear","acid","y2k"],"运动":["streetwear","gorpcore","preppy"],"学院":["preppy","darkacademia"],"校园":["preppy","darkacademia"],"职场":["softtailoring","oldmoney","minimal"],"通勤":["softtailoring","gorpcore","oldmoney"],"都市":["softtailoring","streetwear","minimal","glass"],"城市":["streetwear","softtailoring","glass","cyberpunk"],"童真":["naive","dreamcore","y2k"],"童趣":["naive","dreamcore"],"手绘":["naive","lofi"],"手作":["naive","lofi","wabisabi"],"质感":["oldmoney","midcentury","wabisabi","industrial"],"电影感":["film","cyberpunk","vamp"],"故事感":["film","lofi","darkacademia"],"氛围":["film","dreamcore","wabisabi","vamp"],"氛围感":["film","dreamcore","wabisabi","vamp"],"出片":["dopamine","y2k","icy","film"],"夏天":["dopamine","cottagecore","icy"],"秋天":["darkacademia","midcentury","film"],"叛逆":["brutalism","gothic","acid","streetwear"],"前卫":["brutalism","y3k","gothic","acid"],"优雅":["oldmoney","french","midcentury","softtailoring"],"精致":["french","oldmoney","neu","vamp"],"慵懒":["softtailoring","boho","cottagecore","film","french"],"神秘":["gothic","vamp","dreamcore","darkacademia"],"机能":["gorpcore","y3k","industrial"],"透明":["glass"],"毛玻璃":["glass","neu"],"渐变":["glass","acid","dreamcore"],"留白":["minimal","wabisabi"],"侘寂":["wabisabi"],"酸性":["acid"],"故障":["cyberpunk","acid"],"液态":["acid","glass"],"金属":["acid","y3k","y2k"],"荧光":["acid","y3k","cyberpunk"],"多巴胺":["dopamine"],"老钱":["oldmoney"],"静奢":["oldmoney"],"山系":["gorpcore"],"新中式":["newchinese"],"波西米亚":["boho"],"哥特":["gothic","vamp"],"野兽":["brutalism"],"粗野":["brutalism"],"梦核":["dreamcore"],"拼贴":["lofi"],"胶片":["film"],"奶油":["cream"],"中古":["midcentury","french"],"法式":["french"],"诗人":["poetcore"],"机车":["motoboho","streetwear"],"度假":["boho","cottagecore","icy"],"海":["icy","boho","clean"],"花":["cottagecore","dopamine","naive"],"森林":["cottagecore","gorpcore","wabisabi"],"露营":["gorpcore","cottagecore"],"夜":["cyberpunk","gothic","vamp"],"雨":["cyberpunk","film"],"孤独":["dreamcore","darkacademia","film"],"自由":["boho","streetwear","gorpcore"],"摇滚":["motoboho","streetwear","gothic"],"电子":["acid","cyberpunk","y3k"],"辣妹":["y2k","dopamine","gothic"],"知性":["softtailoring","darkacademia","oldmoney"],"性冷淡":["minimal","wabisabi","oldmoney"],"北欧":["scandi","minimal","cream","naive"],"日式":["wabisabi","minimal","cream"],"杂志":["lofi","film","minimal"],"海报":["brutalism","acid","lofi"],"插画":["naive","lofi","dreamcore"],"UI":["glass","neu","minimal"],"界面":["glass","neu","minimal"],"装修":["wabisabi","cream","minimal","industrial","french","midcentury"],"家装":["wabisabi","cream","minimal","industrial","french","midcentury"],"房间":["cream","dreamcore","minimal","lofi"],"咖啡店":["industrial","wabisabi","lofi","midcentury"],"民宿":["wabisabi","midcentury","cottagecore","french"],"品牌":["minimal","brutalism","naive","oldmoney"],"穿搭":["oldmoney","y2k","streetwear","softtailoring"],"妆容":["clean","vamp","icy","y2k"],"拍照":["film","icy","clean","dreamcore"],"摄影":["film","icy","clean","vamp"],"旅行":["gorpcore","boho","dopamine"],"咖啡":["lofi","wabisabi","film"],"书店":["darkacademia","lofi","poetcore"],"办公室":["minimal","softtailoring","glass"],"包豪斯":["bauhaus"],"几何":["bauhaus","memphis","minimal"],"构成":["bauhaus","acid"],"三原色":["bauhaus"],"理性":["bauhaus","minimal"],"秩序":["bauhaus","minimal"],"功能":["bauhaus","gorpcore","minimal"],"装饰艺术":["artdeco"],"金色":["artdeco","gothic"],"盖茨比":["artdeco"],"华丽":["artdeco","gothic","vamp"],"对称":["artdeco","minimal"],"装饰":["artdeco","french"],"爵士":["artdeco"],"孟菲斯":["memphis"],"活泼":["memphis","dopamine","naive"],"撞色":["memphis","popart","dopamine"],"玩味":["memphis","popart"],"跳跃":["memphis","dopamine"],"波普":["popart"],"漫画":["popart"],"安迪沃霍尔":["popart"],"网点":["popart"],"蒸汽波":["vaporwave"],"粉紫":["vaporwave","dreamcore"],"落日":["vaporwave"],"虚幻":["vaporwave","dreamcore"],"网格":["vaporwave","brutalism"],"棕":["maillard","midcentury"],"棕色":["maillard","midcentury"],"大地色":["maillard","gorpcore","oldmoney"],"焦糖":["maillard","midcentury"],"美拉德":["maillard"],"秋冬":["maillard","darkacademia"],"醇厚":["maillard","midcentury"],"hygge":["scandi","cream"],"温暖":["scandi","cream","midcentury","film"],"木":["scandi","midcentury","wabisabi"],"原木":["scandi","wabisabi"],"光线":["scandi","film"],"明亮":["scandi","minimal","dopamine"]}};
+    const STYLES = DATA.styles;
+    const CATS = DATA.cats;
+    const HINTS = DATA.hints;
+    const HOT_IDS = DATA.hotIDs;
+    const MOOD_MAP = DATA.moodMap;
+    const STYLE_BY_ID = new Map(STYLES.map((style) => [style.id, style]));
+    const VALID_STYLE_IDS = new Set(STYLES.map((style) => style.id));
+    const VALID_CAT_IDS = new Set(CATS.map((cat) => cat.id));
+    const HOT_SET = new Set(HOT_IDS);
+    const SEARCHES = [
+      { name: "小红书", base: "https://www.xiaohongshu.com/search_result?keyword=" },
+      { name: "Pinterest", base: "https://www.pinterest.com/search/pins/?q=" },
+      { name: "Bing 图", base: "https://www.bing.com/images/search?q=" },
+      { name: "Google", base: "https://www.google.com/search?q=" }
+    ];
+    const STORAGE_KEYS = {
+      favorites: "astyleWeb.favorites.v1",
+      prefs: "astyleWeb.prefs.v1"
+    };
+    const MAX_QUERY_LENGTH = 80;
+    const REGULAR_QUERY = "(min-width: 1180px)";
+
+    const els = {
+      appShell: document.getElementById("appShell"),
+      main: document.getElementById("appMain"),
+      sheetRoot: document.getElementById("sheetRoot"),
+      toast: document.getElementById("toast"),
+      brandBtn: document.getElementById("brandBtn"),
+      randomBtn: document.getElementById("randomBtn"),
+      tabBadge: document.getElementById("tabBadge"),
+      tabButtons: Array.from(document.querySelectorAll("[data-tab]"))
+    };
+
+    const state = {
+      tab: "discover",
+      query: "",
+      debounced: "",
+      category: "all",
+      favorites: [],
+      recent: [],
+      selectedId: null,
+      expandedSheet: false,
+      returnFocusSelector: null
+    };
+    const scrollPositions = { discover: 0, favorites: 0 };
+    let searchTimer = null;
+    let toastTimer = null;
+    let resizeTimer = null;
+    let lastRegularLayout = window.matchMedia(REGULAR_QUERY).matches;
+    let sheetDrag = null;
+    let suppressSheetClick = false;
+    let usingKeyboard = false;
+
+    const ESCAPE_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    const ICONS = {
+      heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+      close: '<path d="M18 6 6 18M6 6l12 12"/>'
+    };
+
+    function esc(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, (char) => ESCAPE_MAP[char]);
+    }
+
+    function icon(name) {
+      const filled = name === "heartFilled";
+      const key = filled ? "heart" : name;
+      const fill = filled ? "currentColor" : "none";
+      return '<svg viewBox="0 0 24 24" fill="' + fill + '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[key] || "") + "</svg>";
+    }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        return raw === null ? fallback : JSON.parse(raw);
+      } catch (error) {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(value));
+      } catch (error) {
+        // The app remains fully usable when storage is unavailable.
+      }
+    }
+
+    function loadStoredState() {
+      const storedFavorites = loadJSON(STORAGE_KEYS.favorites, []);
+      if (Array.isArray(storedFavorites)) {
+        state.favorites = Array.from(new Set(storedFavorites.filter((id) => VALID_STYLE_IDS.has(id))));
+      }
+
+      const prefs = loadJSON(STORAGE_KEYS.prefs, {});
+      if (prefs && typeof prefs === "object") {
+        state.tab = prefs.tab === "favorites" ? "favorites" : "discover";
+        state.category = VALID_CAT_IDS.has(prefs.category) ? prefs.category : "all";
+        if (typeof prefs.query === "string") {
+          state.query = prefs.query.slice(0, MAX_QUERY_LENGTH);
+        }
+        state.debounced = state.query;
+        if (Array.isArray(prefs.recent)) {
+          state.recent = prefs.recent
+            .filter((word) => typeof word === "string" && word.trim())
+            .map((word) => word.trim())
+            .slice(0, 6);
+        }
+      }
+    }
+
+    function savePrefs() {
+      saveJSON(STORAGE_KEYS.prefs, {
+        tab: state.tab,
+        query: state.query,
+        category: state.category,
+        recent: state.recent
+      });
+    }
+
+    function saveFavorites() {
+      saveJSON(STORAGE_KEYS.favorites, state.favorites);
+    }
+
+    function isRegularLayout() {
+      return window.matchMedia(REGULAR_QUERY).matches;
+    }
+
+    function isFavorite(id) {
+      return state.favorites.includes(id);
+    }
+
+    function catName(cat) {
+      const hit = CATS.find((item) => item.id === cat);
+      return hit ? hit.name : "";
+    }
+
+    /* ---------- Matching engine: direct port of MatchEngine.swift ---------- */
+    function scoreStyle(style, query) {
+      let score = 0;
+      const lowerQuery = query.toLowerCase();
+
+      if (Array.from(lowerQuery).length >= 2) {
+        if (style.name.toLowerCase().includes(lowerQuery)) score += 6;
+        if (style.en.toLowerCase().includes(lowerQuery)) score += 6;
+      }
+
+      for (const mood of style.moods) {
+        if (query.includes(mood)) score += 3;
+      }
+
+      const tokens = query.split(/[ \t,，、;；.。!！?？]+/).filter(Boolean);
+      for (const token of tokens) {
+        for (const mood of style.moods) {
+          if (token !== mood && (mood.includes(token) || token.includes(mood))) score += 2;
+        }
+      }
+
+      for (const [keyword, ids] of Object.entries(MOOD_MAP)) {
+        if (query.includes(keyword) && ids.includes(style.id)) score += 2;
+      }
+
+      return score;
+    }
+
+    function matchStyles(query, category = "all", limit = 12) {
+      if (!query.trim()) return [];
+      const hits = [];
+      for (const style of STYLES) {
+        if (category !== "all" && style.cat !== category) continue;
+        const score = scoreStyle(style, query);
+        if (score > 0) hits.push({ style, score });
+      }
+      hits.sort((a, b) => b.score - a.score);
+      return hits.slice(0, limit);
+    }
+
+    function defaultHits(category = "all") {
+      const pool = STYLES.filter((style) => category === "all" || style.cat === category);
+      const hits = [];
+      for (const id of HOT_IDS) {
+        const style = STYLE_BY_ID.get(id);
+        if (style && (category === "all" || style.cat === category)) {
+          hits.push({ style, score: 0 });
+        }
+      }
+      for (const style of pool) {
+        if (!HOT_SET.has(style.id)) hits.push({ style, score: 0 });
+      }
+      return hits;
+    }
+
+    function percent(score) {
+      return Math.min(98, 42 + score * 7);
+    }
+
+    function currentHits() {
+      const query = state.debounced.trim();
+      if (!query) return defaultHits(state.category);
+      return matchStyles(query, state.category, 12);
+    }
+
+    /* ---------- Markup builders ---------- */
+    function paletteStripHTML(colors, className) {
+      return '<span class="' + className + '" aria-hidden="true">' +
+        colors.map((color) => '<span style="background:' + esc(color) + '"></span>').join("") +
+        "</span>";
+    }
+
+    function styleCardHTML(style, index, score) {
+      const shownScore = typeof score === "number" && score > 0;
+      const selected = state.selectedId === style.id;
+      const moodTags = style.moods.slice(0, 3)
+        .map((mood) => '<span class="mood-tag">' + esc(mood) + "</span>")
+        .join("");
+      const scoreBadge = shownScore
+        ? '<span class="score-badge">' + percent(score) + "%</span>"
+        : "";
+      const label = "查看 " + style.name + (shownScore ? "，匹配度 " + percent(score) + "%" : "");
+
+      return (
+        '<button type="button" class="style-card' + (selected ? " is-selected" : "") +
+        '" data-open-style="' + esc(style.id) + '" style="--i:' + Math.min(index, 12) +
+        '" aria-label="' + esc(label) + '">' +
+          paletteStripHTML(style.pal, "palette-strip") +
+          '<span class="card-badges">' +
+            '<span class="cat-badge">' + esc(catName(style.cat)) + "</span>" +
+            scoreBadge +
+          "</span>" +
+          '<span class="card-body">' +
+            '<span class="card-name">' + esc(style.name) + "</span>" +
+            '<span class="card-en">' + esc(style.en) + "</span>" +
+            '<span class="card-moods">' + moodTags + "</span>" +
+          "</span>" +
+        "</button>"
+      );
+    }
+
+    function hintChipHTML(word) {
+      const active = state.query === word;
+      return (
+        '<button type="button" class="chip hint-chip' + (active ? " is-active" : "") +
+        '" data-word="' + esc(word) + '" aria-pressed="' + active + '"># ' + esc(word) + "</button>"
+      );
+    }
+
+    function categoryChipHTML(cat) {
+      const active = state.category === cat.id;
+      return (
+        '<button type="button" class="chip category-chip' + (active ? " is-active" : "") +
+        '" data-cat="' + esc(cat.id) + '" aria-pressed="' + active + '">' + esc(cat.name) + "</button>"
+      );
+    }
+
+    function recentRowHTML() {
+      if (!state.recent.length) {
+        return '<div id="recentRow" class="recent-row" hidden></div>';
+      }
+      const words = state.recent.map((word) => (
+        '<button type="button" class="recent-word" data-recent="' + esc(word) + '" aria-label="再次搜索 ' +
+        esc(word) + '">' + esc(word) + "</button>"
+      )).join("");
+      return (
+        '<div id="recentRow" class="recent-row">' +
+          '<span class="recent-label">最近</span>' +
+          '<div class="recent-track">' + words +
+            '<button type="button" class="recent-clear" data-clear-recent aria-label="清空最近搜索">清除</button>' +
+          "</div>" +
+        "</div>"
+      );
+    }
+
+    function metaText(hits) {
+      const query = state.debounced.trim();
+      if (query) {
+        return hits.length ? "「" + query + "」· " + hits.length + " 种风格浮现" : "没有匹配";
+      }
+      return "默认推荐 · 输入感觉即时匹配";
+    }
+
+    function emptyStateHTML(hits, favoritesPage) {
+      if (favoritesPage) {
+        return (
+          '<div class="empty-state favorites-empty">' +
+            '<span class="empty-symbol">' + icon("heart") + "</span>" +
+            '<p class="empty-title">还没有收藏</p>' +
+            '<p class="empty-desc">遇到心动的风格时，点开详情，点亮右上角的 ♡。<br>它会被保存在这台设备的浏览器里。</p>' +
+            '<button type="button" class="primary-btn" data-go-discover>去发现风格</button>' +
+          "</div>"
+        );
+      }
+      const query = state.debounced.trim();
+      if (query) {
+        return (
+          '<div class="empty-state">' +
+            '<span class="empty-symbol" aria-hidden="true">🌫️</span>' +
+            '<p class="empty-title">没对上任何风格</p>' +
+            '<p class="empty-desc">试试「雨夜霓虹」「旧书店」<br>这类更具体的词</p>' +
+          "</div>"
+        );
+      }
+      return "";
+    }
+
+    function discoverFeedHTML() {
+      const hits = currentHits();
+      const cards = hits.length
+        ? hits.map((hit, index) => styleCardHTML(hit.style, index, hit.score)).join("")
+        : emptyStateHTML(hits, false);
+      return (
+        '<div class="feed-content">' +
+          '<form id="searchForm" class="search-form" role="search" autocomplete="off">' +
+            '<input id="searchInput" class="search-input" type="search" name="feeling" inputmode="search" enterkeyhint="search" maxlength="' +
+              MAX_QUERY_LENGTH + '" placeholder="此刻的感觉…" aria-label="输入此刻的感觉" value="' + esc(state.query) + '">' +
+            '<button type="submit" class="search-submit">浮现</button>' +
+          "</form>" +
+          '<div id="hintRow" class="chip-row" role="group" aria-label="快捷感觉词">' +
+            HINTS.map(hintChipHTML).join("") +
+          "</div>" +
+          recentRowHTML() +
+          '<div id="categoryRow" class="chip-row category-row" role="group" aria-label="风格分类">' +
+            CATS.map(categoryChipHTML).join("") +
+          "</div>" +
+          '<p id="metaLine" class="meta-line" aria-live="polite">' + esc(metaText(hits)) + "</p>" +
+          '<div id="cardGrid" class="card-grid">' + cards + "</div>" +
+          '<p class="byline">crafted by 奶糖-Astra</p>' +
+        "</div>"
+      );
+    }
+
+    function favoritesFeedHTML() {
+      const styles = state.favorites.map((id) => STYLE_BY_ID.get(id)).filter(Boolean);
+      const cards = styles.length
+        ? styles.map((style, index) => styleCardHTML(style, index, 0)).join("")
+        : emptyStateHTML([], true);
+      return (
+        '<div class="feed-content favorites-feed">' +
+          '<header class="favorites-head">' +
+            '<h1 class="favorites-title">收藏</h1>' +
+            '<p class="favorites-sub">' +
+              (styles.length ? "已留下 " + styles.length + " 种心动的风格" : "把喜欢的风格留在这里，随时回来。") +
+            "</p>" +
+          "</header>" +
+          '<div class="card-grid">' + cards + "</div>" +
+          '<p class="byline">crafted by 奶糖-Astra</p>' +
+        "</div>"
+      );
+    }
+
+    function detailLinks(style) {
+      const query = state.debounced.trim();
+      const keyword = style.name + " " + (query || style.moods[0] || "");
+      const encoded = encodeURIComponent(keyword);
+      return SEARCHES.map((item) => (
+        '<a class="search-link" href="' + esc(item.base + encoded) +
+        '" target="_blank" rel="noopener noreferrer" aria-label="在 ' + esc(item.name) + " 搜索 " +
+        esc(style.name) + '">' + esc(item.name) + "</a>"
+      )).join("");
+    }
+
+    function detailContentHTML(style) {
+      const favorite = isFavorite(style.id);
+      const swatches = style.pal.map((color) => {
+        const upper = color.toUpperCase();
+        return (
+          '<button type="button" class="swatch-btn" data-copy-color="' + esc(color) +
+          '" aria-label="复制色值 ' + esc(upper) + '" title="点击复制 ' + esc(upper) + '">' +
+            '<span class="swatch-color" style="background:' + esc(color) + '"></span>' +
+            '<span class="swatch-code">' + esc(upper) + "</span>" +
+          "</button>"
+        );
+      }).join("");
+      const items = style.items.map((item) => '<span class="item-chip">' + esc(item) + "</span>").join("");
+
+      return (
+        paletteStripHTML(style.pal, "detail-palette") +
+        '<div class="detail-body">' +
+          '<div class="detail-heading">' +
+            '<div class="detail-title-group">' +
+              '<h2 id="detailTitle" class="detail-name">' + esc(style.name) + "</h2>" +
+              '<span class="detail-en">' + esc(style.en) + "</span>" +
+              '<span class="detail-cat">' + esc(catName(style.cat)) + "</span>" +
+            "</div>" +
+            '<button type="button" class="fav-toggle' + (favorite ? " is-fav" : "") +
+              '" data-toggle-fav="' + esc(style.id) + '" aria-pressed="' + favorite +
+              '" aria-label="' + (favorite ? "取消收藏 " : "收藏 ") + esc(style.name) +
+              '" title="' + (favorite ? "取消收藏" : "收藏") + '">' +
+              icon(favorite ? "heartFilled" : "heart") +
+            "</button>" +
+          "</div>" +
+          '<p class="detail-desc">' + esc(style.desc) + "</p>" +
+          '<section class="detail-section" aria-labelledby="paletteTitle">' +
+            '<h3 id="paletteTitle" class="section-title">色彩情绪板 · 点击复制</h3>' +
+            '<div class="palette-grid">' + swatches + "</div>" +
+          "</section>" +
+          '<section class="detail-section" aria-labelledby="elementsTitle">' +
+            '<h3 id="elementsTitle" class="section-title">关键元素</h3>' +
+            '<div class="item-grid">' + items + "</div>" +
+          "</section>" +
+          '<section class="detail-section" aria-labelledby="tipTitle">' +
+            '<h3 id="tipTitle" class="section-title">落地建议</h3>' +
+            '<p class="tip-box">' + esc(style.tip) + "</p>" +
+          "</section>" +
+          '<section class="detail-section" aria-labelledby="exploreTitle">' +
+            '<h3 id="exploreTitle" class="section-title">联网深挖</h3>' +
+            '<div class="external-links">' + detailLinks(style) + "</div>" +
+          "</section>" +
+          '<p class="detail-byline">Astyle · crafted by 奶糖-Astra</p>' +
+        "</div>"
+      );
+    }
+
+    /* ---------- Rendering and DOM sync ---------- */
+    function syncTabbar() {
+      for (const button of els.tabButtons) {
+        const active = button.dataset.tab === state.tab;
+        button.classList.toggle("is-active", active);
+        if (active) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      }
+    }
+
+    function syncFavoritesUI() {
+      const count = state.favorites.length;
+      els.tabBadge.textContent = count > 99 ? "99+" : String(count);
+      els.tabBadge.hidden = count === 0;
+    }
+
+    function updateSelectedCards() {
+      for (const card of document.querySelectorAll("[data-open-style]")) {
+        card.classList.toggle("is-selected", card.dataset.openStyle === state.selectedId);
+      }
+    }
+
+    function cleanupSheet() {
+      els.sheetRoot.replaceChildren();
+      document.body.classList.remove("sheet-open");
+      els.appShell.inert = false;
+      sheetDrag = null;
+      suppressSheetClick = false;
+    }
+
+    function mountSheet(style, focus) {
+      els.sheetRoot.innerHTML =
+        '<div class="sheet-backdrop" data-close-detail></div>' +
+        '<section class="detail-sheet' + (state.expandedSheet ? " is-expanded" : "") +
+          '" role="dialog" aria-modal="true" aria-labelledby="detailTitle" tabindex="-1">' +
+          '<button type="button" class="sheet-grip" data-sheet-handle aria-label="上下拖动调整详情高度，下拉可关闭" title="上下拖动调整高度，下拉关闭">' +
+            "<span></span>" +
+          "</button>" +
+          '<button type="button" class="detail-close" data-close-detail aria-label="关闭详情">' +
+            icon("close") +
+          "</button>" +
+          '<div class="detail-scroll">' + detailContentHTML(style) + "</div>" +
+        "</section>";
+      document.body.classList.add("sheet-open");
+      els.appShell.inert = true;
+      if (focus) {
+        window.requestAnimationFrame(() => {
+          const target = usingKeyboard
+            ? els.sheetRoot.querySelector(".detail-close")
+            : els.sheetRoot.querySelector(".detail-sheet");
+          if (target) target.focus({ preventScroll: true });
+        });
+      }
+    }
+
+    function syncDetailLayout(options = {}) {
+      const focus = Boolean(options.focus);
+      const aside = document.getElementById("detailAside");
+      const style = state.selectedId ? STYLE_BY_ID.get(state.selectedId) : null;
+
+      if (!style) {
+        cleanupSheet();
+        if (aside) {
+          aside.hidden = true;
+          aside.replaceChildren();
+        }
+        return;
+      }
+
+      if (isRegularLayout()) {
+        cleanupSheet();
+        if (!aside) return;
+        aside.hidden = false;
+        aside.innerHTML =
+          '<div class="detail-panel">' +
+            '<button type="button" class="detail-close" data-close-detail aria-label="关闭详情">' +
+              icon("close") +
+            "</button>" +
+            '<div class="detail-scroll">' + detailContentHTML(style) + "</div>" +
+          "</div>";
+        if (focus) {
+          window.requestAnimationFrame(() => {
+            const target = usingKeyboard ? aside.querySelector(".detail-close") : aside;
+            if (target) target.focus({ preventScroll: true });
+          });
+        }
+      } else {
+        if (aside) {
+          aside.hidden = true;
+          aside.replaceChildren();
+        }
+        mountSheet(style, focus);
+      }
+    }
+
+    function renderApp() {
+      els.main.innerHTML =
+        '<div class="workspace">' +
+          '<section class="feed" aria-label="' + (state.tab === "discover" ? "发现风格" : "收藏风格") + '">' +
+            (state.tab === "discover" ? discoverFeedHTML() : favoritesFeedHTML()) +
+          "</section>" +
+          '<aside id="detailAside" class="detail-aside" aria-label="风格详情" tabindex="-1" hidden></aside>' +
+        "</div>";
+      document.title = state.tab === "favorites" ? "收藏 · Astyle" : "Astyle · 风格匹配";
+      syncTabbar();
+      syncFavoritesUI();
+      lastRegularLayout = isRegularLayout();
+      syncDetailLayout({ focus: false });
+    }
+
+    function refreshDiscoverUI(options = {}) {
+      if (state.tab !== "discover") return;
+      const refreshRecent = Boolean(options.refreshRecent);
+      const hintRow = document.getElementById("hintRow");
+      const categoryRow = document.getElementById("categoryRow");
+      const metaLine = document.getElementById("metaLine");
+      const cardGrid = document.getElementById("cardGrid");
+      if (!hintRow || !categoryRow || !metaLine || !cardGrid) return;
+
+      for (const button of hintRow.querySelectorAll("[data-word]")) {
+        const active = button.dataset.word === state.query;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+      }
+      for (const button of categoryRow.querySelectorAll("[data-cat]")) {
+        const active = button.dataset.cat === state.category;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+      }
+      if (refreshRecent) {
+        const recentRow = document.getElementById("recentRow");
+        if (recentRow) recentRow.outerHTML = recentRowHTML();
+      }
+
+      const hits = currentHits();
+      metaLine.textContent = metaText(hits);
+      cardGrid.innerHTML = hits.length
+        ? hits.map((hit, index) => styleCardHTML(hit.style, index, hit.score)).join("")
+        : emptyStateHTML(hits, false);
+      updateSelectedCards();
+    }
+
+    function refreshFavoritesFeed() {
+      if (state.tab !== "favorites") return;
+      const feed = document.querySelector(".feed");
+      if (feed) feed.innerHTML = favoritesFeedHTML();
+      updateSelectedCards();
+      syncFavoritesUI();
+    }
+
+    function restoreFocus() {
+      const selector = state.returnFocusSelector;
+      state.returnFocusSelector = null;
+      if (!selector) return;
+      window.requestAnimationFrame(() => {
+        let target = null;
+        try {
+          target = document.querySelector(selector);
+        } catch (error) {
+          target = null;
+        }
+        if (target && typeof target.focus === "function") {
+          target.focus({ preventScroll: true });
+        }
+      });
+    }
+
+    function closeDetail(options = {}) {
+      const restore = options.restoreFocus !== false;
+      if (!state.selectedId) return;
+      state.selectedId = null;
+      state.expandedSheet = false;
+      cleanupSheet();
+      const aside = document.getElementById("detailAside");
+      if (aside) {
+        aside.hidden = true;
+        aside.replaceChildren();
+      }
+      updateSelectedCards();
+      if (restore) restoreFocus();
+      else state.returnFocusSelector = null;
+    }
+
+    function openStyle(id, triggerSelector) {
+      if (!STYLE_BY_ID.has(id)) return;
+      if (isRegularLayout() && state.selectedId === id) {
+        closeDetail();
+        return;
+      }
+      state.selectedId = id;
+      state.expandedSheet = false;
+      state.returnFocusSelector = triggerSelector || "#randomBtn";
+      updateSelectedCards();
+      syncDetailLayout({ focus: true });
+    }
+
+    function updateFavoriteButtons() {
+      for (const button of document.querySelectorAll("[data-toggle-fav]")) {
+        const id = button.dataset.toggleFav;
+        const favorite = isFavorite(id);
+        button.classList.toggle("is-fav", favorite);
+        button.setAttribute("aria-pressed", String(favorite));
+        button.setAttribute("aria-label", (favorite ? "取消收藏 " : "收藏 ") + (STYLE_BY_ID.get(id)?.name || ""));
+        button.title = favorite ? "取消收藏" : "收藏";
+        button.innerHTML = icon(favorite ? "heartFilled" : "heart");
+      }
+    }
+
+    function toggleFavorite(id) {
+      const style = STYLE_BY_ID.get(id);
+      if (!style) return;
+      const index = state.favorites.indexOf(id);
+      const added = index === -1;
+      if (added) state.favorites.push(id);
+      else state.favorites.splice(index, 1);
+      saveFavorites();
+      syncFavoritesUI();
+      updateFavoriteButtons();
+      if (state.tab === "favorites") refreshFavoritesFeed();
+      showToast(added ? "已收藏 " + style.name : "已取消收藏 " + style.name);
+    }
+
+    /* ---------- Feedback ---------- */
+    function showToast(message) {
+      window.clearTimeout(toastTimer);
+      els.toast.textContent = message;
+      els.toast.classList.add("is-visible");
+      toastTimer = window.setTimeout(() => {
+        els.toast.classList.remove("is-visible");
+      }, 1600);
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (error) {
+        // Fall through to the legacy copy path, useful for file:// pages.
+      }
+      try {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        area.setSelectionRange(0, text.length);
+        const copied = document.execCommand("copy");
+        area.remove();
+        return copied;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    async function handleCopyColor(color) {
+      const copied = await copyText(color);
+      showToast(copied ? "已复制 " + color.toUpperCase() : "复制失败，请长按色值手动复制");
+    }
+
+    /* ---------- Search interactions ---------- */
+    function recordRecent(word) {
+      const trimmed = word.trim();
+      if (!trimmed) return;
+      state.recent = [trimmed, ...state.recent.filter((item) => item !== trimmed)].slice(0, 6);
+    }
+
+    function cancelPendingSearch() {
+      window.clearTimeout(searchTimer);
+      searchTimer = null;
+    }
+
+    function submitSearch() {
+      cancelPendingSearch();
+      state.debounced = state.query;
+      if (state.query.trim()) recordRecent(state.query);
+      refreshDiscoverUI({ refreshRecent: true });
+      savePrefs();
+    }
+
+    function chooseQuickWord(word) {
+      if (state.tab !== "discover") return;
+      const input = document.getElementById("searchInput");
+      cancelPendingSearch();
+      if (state.query === word) {
+        state.query = "";
+        state.debounced = "";
+      } else {
+        state.query = word;
+        state.debounced = word;
+        recordRecent(word);
+      }
+      if (input) input.value = state.query;
+      refreshDiscoverUI({ refreshRecent: true });
+      savePrefs();
+    }
+
+    function chooseRecentWord(word) {
+      if (state.tab !== "discover") return;
+      cancelPendingSearch();
+      state.query = word;
+      state.debounced = word;
+      recordRecent(word);
+      const input = document.getElementById("searchInput");
+      if (input) input.value = state.query;
+      refreshDiscoverUI({ refreshRecent: true });
+      savePrefs();
+    }
+
+    function chooseCategory(category) {
+      if (!VALID_CAT_IDS.has(category)) return;
+      state.category = category;
+      refreshDiscoverUI();
+      savePrefs();
+    }
+
+    /* ---------- Navigation ---------- */
+    function switchTab(tab, options = {}) {
+      if (tab !== "discover" && tab !== "favorites") return;
+      if (state.tab === tab) {
+        if (!options.fromBrand) {
+          if (!state.selectedId) {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        }
+        return;
+      }
+      scrollPositions[state.tab] = window.scrollY;
+      cancelPendingSearch();
+      const hadDetail = Boolean(state.selectedId);
+      if (hadDetail) closeDetail({ restoreFocus: false });
+      state.tab = tab;
+      savePrefs();
+      window.scrollTo(0, 0);
+      renderApp();
+      const targetY = scrollPositions[tab] || 0;
+      window.requestAnimationFrame(() => window.scrollTo(0, targetY));
+    }
+
+    function goHome() {
+      const wasHome = state.tab === "discover" && !state.query && state.category === "all" && !state.selectedId;
+      if (state.tab !== "discover") {
+        switchTab("discover", { fromBrand: true });
+      }
+      if (state.selectedId) closeDetail({ restoreFocus: false });
+      if (wasHome) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      if (state.tab === "discover") {
+        cancelPendingSearch();
+        state.query = "";
+        state.debounced = "";
+        state.category = "all";
+        const input = document.getElementById("searchInput");
+        if (input) input.value = "";
+        refreshDiscoverUI();
+        savePrefs();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    function randomStyle() {
+      let ids = [];
+      if (state.tab === "favorites") {
+        ids = state.favorites.length
+          ? state.favorites.slice()
+          : STYLES.map((style) => style.id);
+      } else {
+        ids = STYLES
+          .filter((style) => state.category === "all" || style.cat === state.category)
+          .map((style) => style.id);
+      }
+      if (!ids.length) ids = STYLES.map((style) => style.id);
+      if (ids.length > 1 && state.selectedId) {
+        const remaining = ids.filter((id) => id !== state.selectedId);
+        if (remaining.length) ids = remaining;
+      }
+      const chosen = ids[Math.floor(Math.random() * ids.length)];
+      if (chosen) openStyle(chosen, "#randomBtn");
+    }
+
+    /* ---------- Sheet gestures ---------- */
+    function startSheetDrag(event) {
+      const handle = event.target.closest("[data-sheet-handle]");
+      if (!handle) return;
+      const sheet = els.sheetRoot.querySelector(".detail-sheet");
+      if (!sheet) return;
+      sheetDrag = {
+        sheet,
+        pointerId: event.pointerId,
+        startY: event.clientY,
+        startTime: performance.now(),
+        dy: 0,
+        moved: false
+      };
+      sheet.classList.add("is-dragging");
+      try {
+        handle.setPointerCapture(event.pointerId);
+      } catch (error) {
+        // Some browsers do not expose pointer capture for every pointer type.
+      }
+    }
+
+    function moveSheetDrag(event) {
+      if (!sheetDrag || event.pointerId !== sheetDrag.pointerId) return;
+      sheetDrag.dy = event.clientY - sheetDrag.startY;
+      if (Math.abs(sheetDrag.dy) > 5) sheetDrag.moved = true;
+      const visualOffset = Math.max(-48, Math.min(160, sheetDrag.dy));
+      sheetDrag.sheet.style.transform = "translate(-50%, " + visualOffset + "px)";
+    }
+
+    function finishSheetDrag(event) {
+      if (!sheetDrag || event.pointerId !== sheetDrag.pointerId) return;
+      const drag = sheetDrag;
+      sheetDrag = null;
+      drag.sheet.style.transform = "";
+      drag.sheet.classList.remove("is-dragging");
+      const elapsed = Math.max(1, performance.now() - drag.startTime);
+      const velocity = drag.dy / elapsed;
+      const wasExpanded = drag.sheet.classList.contains("is-expanded");
+
+      if (drag.moved) {
+        suppressSheetClick = true;
+        window.setTimeout(() => { suppressSheetClick = false; }, 80);
+      }
+
+      if (drag.dy > 96 || (drag.dy > 20 && velocity > 0.55)) {
+        closeDetail();
+        return;
+      }
+      if (drag.dy < -42) {
+        drag.sheet.classList.add("is-expanded");
+        state.expandedSheet = true;
+      } else if (drag.dy > 42 && wasExpanded) {
+        drag.sheet.classList.remove("is-expanded");
+        state.expandedSheet = false;
+      }
+    }
+
+    function cancelSheetDrag(event) {
+      if (!sheetDrag || event.pointerId !== sheetDrag.pointerId) return;
+      const drag = sheetDrag;
+      sheetDrag = null;
+      drag.sheet.style.transform = "";
+      drag.sheet.classList.remove("is-dragging");
+    }
+
+    function toggleSheetExpanded() {
+      const sheet = els.sheetRoot.querySelector(".detail-sheet");
+      if (!sheet) return;
+      state.expandedSheet = !state.expandedSheet;
+      sheet.classList.toggle("is-expanded", state.expandedSheet);
+    }
+
+    /* ---------- Event wiring ---------- */
+    document.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+
+      if (target.closest("#brandBtn")) {
+        goHome();
+        return;
+      }
+      if (target.closest("#randomBtn")) {
+        randomStyle();
+        return;
+      }
+
+      const tabButton = target.closest("[data-tab]");
+      if (tabButton) {
+        switchTab(tabButton.dataset.tab);
+        return;
+      }
+
+      if (target.closest("[data-go-discover]")) {
+        switchTab("discover");
+        return;
+      }
+
+      const handle = target.closest("[data-sheet-handle]");
+      if (handle) {
+        if (suppressSheetClick) {
+          suppressSheetClick = false;
+          return;
+        }
+        if (!sheetDrag) toggleSheetExpanded();
+        return;
+      }
+
+      if (target.closest("[data-close-detail]")) {
+        closeDetail();
+        return;
+      }
+
+      const favoriteButton = target.closest("[data-toggle-fav]");
+      if (favoriteButton) {
+        toggleFavorite(favoriteButton.dataset.toggleFav);
+        return;
+      }
+
+      const swatch = target.closest("[data-copy-color]");
+      if (swatch) {
+        handleCopyColor(swatch.dataset.copyColor);
+        return;
+      }
+
+      const styleCard = target.closest("[data-open-style]");
+      if (styleCard) {
+        openStyle(styleCard.dataset.openStyle, '[data-open-style="' + styleCard.dataset.openStyle + '"]');
+        return;
+      }
+
+      const wordButton = target.closest("[data-word]");
+      if (wordButton) {
+        chooseQuickWord(wordButton.dataset.word);
+        return;
+      }
+
+      const recentButton = target.closest("[data-recent]");
+      if (recentButton) {
+        chooseRecentWord(recentButton.dataset.recent);
+        return;
+      }
+
+      if (target.closest("[data-clear-recent]")) {
+        state.recent = [];
+        savePrefs();
+        const recentRow = document.getElementById("recentRow");
+        if (recentRow) recentRow.outerHTML = recentRowHTML();
+        return;
+      }
+
+      const categoryButton = target.closest("[data-cat]");
+      if (categoryButton) {
+        chooseCategory(categoryButton.dataset.cat);
+      }
+    });
+
+    document.addEventListener("submit", (event) => {
+      if (event.target && event.target.id === "searchForm") {
+        event.preventDefault();
+        submitSearch();
+      }
+    });
+
+    document.addEventListener("input", (event) => {
+      if (event.target && event.target.id === "searchInput") {
+        state.query = event.target.value.slice(0, MAX_QUERY_LENGTH);
+        cancelPendingSearch();
+        const hintRow = document.getElementById("hintRow");
+        if (hintRow) {
+          for (const button of hintRow.querySelectorAll("[data-word]")) {
+            const active = button.dataset.word === state.query;
+            button.classList.toggle("is-active", active);
+            button.setAttribute("aria-pressed", String(active));
+          }
+        }
+        searchTimer = window.setTimeout(() => {
+          searchTimer = null;
+          state.debounced = state.query;
+          refreshDiscoverUI();
+          savePrefs();
+        }, 280);
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && state.selectedId) {
+        event.preventDefault();
+        closeDetail();
+        return;
+      }
+      if (event.key === "/" && state.tab === "discover" && !state.selectedId) {
+        const active = document.activeElement;
+        const typing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement || (active && active.isContentEditable);
+        if (!typing) {
+          const input = document.getElementById("searchInput");
+          if (input) {
+            event.preventDefault();
+            input.focus();
+          }
+        }
+      }
+    });
+
+    document.addEventListener("pointerdown", startSheetDrag);
+    document.addEventListener("pointermove", moveSheetDrag);
+    document.addEventListener("pointerup", finishSheetDrag);
+    document.addEventListener("pointercancel", cancelSheetDrag);
+    document.addEventListener("pointerdown", () => { usingKeyboard = false; }, true);
+    document.addEventListener("keydown", (event) => {
+      if (["Tab", "Enter", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+        usingKeyboard = true;
+      }
+    }, true);
+
+    window.addEventListener("resize", () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        const regularNow = isRegularLayout();
+        if (regularNow !== lastRegularLayout) {
+          lastRegularLayout = regularNow;
+          if (state.selectedId) syncDetailLayout({ focus: false });
+        }
+      }, 100);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") savePrefs();
+    });
+
+    loadStoredState();
+    renderApp();
+    window.requestAnimationFrame(() => {
+      if (state.tab === "favorites") {
+        window.scrollTo(0, scrollPositions.favorites);
+      }
+    });
+  })();
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {
+        // Offline installability is optional; the app still runs without a service worker.
+      });
+    });
+  }
+  </script>
+</body>
+</html>
