@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Astyle · 风格匹配",
   "short_name": "Astyle",
-  "description": "输入此刻的感觉，即时匹配 41 种风格流派。",
+  "description": "输入感觉匹配 160 种风格流派，支持本地识图、风格卡保存与对比；可安装到主屏幕并离线使用。",
   "lang": "zh-CN",
   "dir": "ltr",
   "start_url": "./",
@@ -10,9 +10,10 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#07070c",
+  "theme_color": "#07070c",
   "categories": ["lifestyle", "design"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "icons/icon-192.png",
