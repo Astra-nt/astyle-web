@@ -5400,6 +5400,7 @@
         closingSheetTimer = null;
       }
       els.sheetRoot.replaceChildren();
+      els.sheetRoot.classList.remove("is-closing");
       document.body.classList.remove("sheet-open");
       els.appShell.inert = compareOpen || lensResultOpen || feedbackOpen;
       sheetDrag = null;
@@ -5407,6 +5408,7 @@
     }
 
     function mountSheet(style, focus) {
+      els.sheetRoot.classList.remove("is-closing");
       els.sheetRoot.innerHTML =
         '<div class="sheet-backdrop" data-close-detail></div>' +
         '<section class="detail-sheet' + (state.expandedSheet ? " is-expanded" : "") +

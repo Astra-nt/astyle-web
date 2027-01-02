@@ -1,5 +1,5 @@
 /* Astyle offline shell. Works at a domain root or a GitHub Pages subpath. */
-const CACHE_VERSION = "astyle-shell-v8";
+const CACHE_VERSION = "astyle-shell-v9";
 const SCOPE_URL = new URL("./", self.location.href).href;
 const INDEX_URL = new URL("index.html", SCOPE_URL).href;
 const APP_SHELL = [
